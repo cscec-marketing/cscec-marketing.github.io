@@ -1,10 +1,25 @@
-/* v1.2.82: app-shell cache so the installed Windows app opens offline.
-   Data itself syncs through Supabase and the per-user local cache in the
-   app; this worker only caches the static shell, never API responses. */
-const CACHE = 'cscec-shell-v1';
-self.addEventListener('install', (e) => { self.skipWaiting(); });
+/* v1.2.85: versioned app-shell cache with precache so the installed app
+   opens offline from the first launch. Only the static shell is cached,
+   never API responses; data syncs through Supabase + per-user local cache. */
+const CACHE = 'cscec-shell-v1.2.86';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL).catch(() => {});
+    // Precache the hashed JS/CSS the shell references.
+    try {
+      const html = await (await fetch('index.html')).text();
+      const assets = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map(m => m[1]);
+      await cache.addAll(assets).catch(() => {});
+    } catch (err) {}
+    await self.skipWaiting();
+  })());
+});
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
