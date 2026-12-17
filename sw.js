@@ -1,7 +1,7 @@
 /* v1.2.85: versioned app-shell cache with precache so the installed app
    opens offline from the first launch. Only the static shell is cached,
    never API responses; data syncs through Supabase + per-user local cache. */
-const CACHE = 'cscec-shell-v1.2.87';
+const CACHE = 'cscec-shell-v1.2.88';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'iconic-tower.webp'];
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
